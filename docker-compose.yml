@@ -1,0 +1,21 @@
+services:
+  db:
+    image: postgis/postgis:15-3.4
+    container_name: geoquake_db
+    environment:
+      POSTGRES_DB: geoquake
+      POSTGRES_USER: geoquake
+      POSTGRES_PASSWORD: geoquake
+    ports:
+      - "5432:5432"
+
+  web:
+    build: .
+    container_name: geoquake_web
+    command: python manage.py runserver 0.0.0.0:8000
+    volumes:
+      - ./backend:/app
+    ports:
+      - "8000:8000"
+    depends_on:
+      - db
