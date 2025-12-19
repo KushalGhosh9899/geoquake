@@ -1,6 +1,7 @@
 from django.urls import path
-from .views import fetch_earthquake
+from .views import fetch_earthquake, list_earthquakes
 
 urlpatterns = [
-    path("fetch/", fetch_earthquake),
+    path("fetch/", fetch_earthquake, name='fetch-earthquakes'),
+    path('', list_earthquakes, name='list-earthquakes'),
 ]

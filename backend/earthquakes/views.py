@@ -2,6 +2,8 @@ from django.shortcuts import render
 from django.http import JsonResponse
 from .services import fetch_and_store_earthquakes_data
 from django.views.decorators.csrf import csrf_exempt
+from django.core.paginator import Paginator
+from .models import Earthquake
 
 @csrf_exempt
 def fetch_earthquake(request):
@@ -23,3 +25,66 @@ def fetch_earthquake(request):
         },
         status = 201
     )
+
+
+def list_earthquakes(request):
+    """
+    List earthquakes with optional filters:
+    - start_date, end_date (YYYY-MM-DD)
+    - min_magnitude, max_magnitude
+    - region keyword
+    - page, size for pagination
+
+    USAGE [GET] /api/earthquake/?start_date=2025-12-18&end_date=2025-12-19&min_magnitude=4&region=Ambon
+    
+    [Optional] ?page=1&size=10
+
+    """
+    qs = Earthquake.objects.all()
+
+    # Date range filter
+    start_date = request.GET.get('start_date')
+    end_date = request.GET.get('end_date')
+    if start_date:
+        qs = qs.filter(datetime__date__gte=start_date)
+    if end_date:
+        qs = qs.filter(datetime__date__lte=end_date)
+
+    # Magnitude filter
+    min_mag = request.GET.get('min_magnitude')
+    max_mag = request.GET.get('max_magnitude')
+    if min_mag:
+        qs = qs.filter(magnitude__gte=float(min_mag))
+    if max_mag:
+        qs = qs.filter(magnitude__lte=float(max_mag))
+
+    # Region filter
+    region = request.GET.get('region')
+    if region:
+        qs = qs.filter(region__icontains=region)
+
+    # Pagination
+    page = int(request.GET.get('page', 1))
+    size = int(request.GET.get('size', 20))
+    paginator = Paginator(qs, size)
+    page_obj = paginator.get_page(page)
+
+    # Prepare response
+    results = []
+    for eq in page_obj:
+        results.append({
+            "datetime": eq.datetime.isoformat(),
+            "latitude": eq.latitude,
+            "longitude": eq.longitude,
+            "magnitude": eq.magnitude,
+            "depth": eq.depth,
+            "region": eq.region,
+            "notes": eq.notes,
+        })
+
+    return JsonResponse({
+        "count": paginator.count,
+        "page": page,
+        "size": size,
+        "results": results
+    })
