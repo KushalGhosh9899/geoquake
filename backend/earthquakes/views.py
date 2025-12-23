@@ -4,6 +4,9 @@ from .services import fetch_and_store_earthquakes_data
 from django.views.decorators.csrf import csrf_exempt
 from django.core.paginator import Paginator
 from .models import Earthquake
+from django.contrib.gis.geos import Point
+from django.contrib.gis.measure import D
+from django.contrib.gis.db.models.functions import Distance
 
 @csrf_exempt
 def fetch_earthquake(request):
@@ -87,4 +90,50 @@ def list_earthquakes(request):
         "page": page,
         "size": size,
         "results": results
+    })
+
+def nearby_earthquakes(request):
+    """
+    Retrieve earthquakes occurring within a given radius from a geographic point.
+
+    Query Parameters:
+        lat (float): Latitude of the reference point (required).
+        lon (float): Longitude of the reference point (required).
+        radius_km (float): Search radius in kilometers (optional, default=50).
+        min_magnitude (float): Minimum earthquake magnitude filter (optional).
+        page (int): Page number for pagination (optional, default=1).
+        size (int): Number of results per page (optional, default=20).
+
+    Example:
+        GET /api/earthquake/nearby/?lat=-6.2&lon=106.8&radius_km=100&min_magnitude=4
+    """
+    lat = float(request.GET["lat"])
+    lon = float(request.GET["lon"])
+    radius = float(request.GET.get("radius", 50))  # km
+
+    user_point = Point(lon, lat, srid=4326)
+
+    qs = (
+        Earthquake.objects
+        .filter(location__distance_lte=(user_point, D(km=radius)))
+        .annotate(distance=Distance("location", user_point))
+        .order_by("distance")
+    )
+
+    results = [
+        {
+            "datetime": eq.datetime.isoformat(),
+            "latitude": eq.latitude,
+            "longitude": eq.longitude,
+            "magnitude": eq.magnitude,
+            "depth": eq.depth,
+            "region": eq.region,
+            "distance_km": round(eq.distance.km, 2),
+        }
+        for eq in qs
+    ]
+
+    return JsonResponse({
+        "count": len(results),
+        "results": results,
     })

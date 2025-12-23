@@ -1,4 +1,6 @@
 from django.db import models
+from django.contrib.gis.db import models as geomodels
+from django.contrib.gis.geos import Point
 
 # Create your models here.
 
@@ -13,6 +15,19 @@ class Earthquake(models.Model):
 
     created_at = models.DateTimeField(auto_now_add=True)
 
+
+    location = geomodels.PointField(
+        geography=True,
+        srid=4326,
+        null=True,
+        blank=True
+    )
+
+    def save(self, *args, **kwargs):
+        if not self.location:
+            self.location = Point(self.longitude, self.latitude)
+        super().save(*args, **kwargs)
+
     class Meta:
         unique_together = (
             "datetime",
@@ -20,3 +35,6 @@ class Earthquake(models.Model):
             "longitude",
             "magnitude",
         )
+        indexes = [
+            geomodels.Index(fields=["location"]),
+        ]
