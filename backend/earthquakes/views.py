@@ -7,6 +7,8 @@ from .models import Earthquake
 from django.contrib.gis.geos import Point
 from django.contrib.gis.measure import D
 from django.contrib.gis.db.models.functions import Distance
+from django.db.models import Count, Min, Max, Avg
+from django.db.models.functions import TruncDate
 
 @csrf_exempt
 def fetch_earthquake(request):
@@ -28,7 +30,6 @@ def fetch_earthquake(request):
         },
         status = 201
     )
-
 
 def list_earthquakes(request):
     """
@@ -137,3 +138,73 @@ def nearby_earthquakes(request):
         "count": len(results),
         "results": results,
     })
+
+def earthquake_stats(request):
+    """
+    Return aggregated earthquake statistics with optional filters and grouping.
+
+    Endpoint:
+        GET /api/earthquake/stats/
+
+    Query Parameters (all optional):
+        start_date (YYYY-MM-DD):
+            Filter earthquakes occurring on or after this date.
+
+        end_date (YYYY-MM-DD):
+            Filter earthquakes occurring on or before this date.
+
+        group_by:
+            Aggregation grouping option.
+            Allowed values:
+                - "day"    : Group statistics by occurrence date (YYYY-MM-DD)
+
+    Example Requests:
+        /api/earthquake/stats/
+        /api/earthquake/stats/?start_date=2025-12-01&end_date=2025-12-31
+        /api/earthquake/stats/?group_by=day
+    """
+
+    qs = Earthquake.objects.all()
+
+    start_date = request.GET.get("start_date")
+    end_date = request.GET.get("end_date")
+
+    if start_date:
+        qs = qs.filter(datetime__date__gte=start_date)
+
+    if end_date:
+        qs = qs.filter(datetime__date__lte=end_date)
+
+    # Overall summary statistics
+    summary = qs.aggregate(
+        total=Count("id"),
+        min_magnitude=Min("magnitude"),
+        max_magnitude=Max("magnitude"),
+        avg_magnitude=Avg("magnitude"),
+    )
+
+    # Optional grouping
+    group_by = request.GET.get("group_by")
+    grouped = None
+
+    if group_by == "day":
+        grouped = (
+            qs.annotate(day=TruncDate("datetime"))
+              .values("day")
+              .annotate(
+                  count=Count("id"),
+                  min_mag=Min("magnitude"),
+                  max_mag=Max("magnitude"),
+                  avg_mag=Avg("magnitude"),
+              )
+              .order_by("day")
+        )
+
+    response = {
+        "summary": summary
+    }
+
+    if grouped is not None:
+        response["grouped"] = list(grouped)
+
+    return JsonResponse(response)
