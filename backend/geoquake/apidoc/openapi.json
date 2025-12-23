@@ -1,0 +1,260 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "GeoQuake API",
+    "version": "1.0.0",
+    "description": "API documentation for GeoQuake service"
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8000",
+      "description": "Local development server"
+    }
+  ],
+  "paths": {
+    "/health/": {
+      "get": {
+        "summary": "Health check",
+        "description": "Simple health endpoint to verify API is running",
+        "responses": {
+          "200": {
+            "description": "Service is healthy",
+            "content": {
+              "application/json": {
+                "example": {
+                  "message": "Hello GeoQuake"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/earthquake/fetch/": {
+      "post": {
+        "summary": "Fetch and store earthquake data",
+        "description": "Fetch earthquake data from source and store in DB",
+        "responses": {
+          "201": {
+            "description": "New earthquake records have been saved",
+            "content": {
+              "application/json": {
+                "example": {
+                  "status": "success",
+                  "message": "new records have been saved to DB",
+                  "new_records": 42
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "POST only"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/earthquake/": {
+      "get": {
+        "summary": "List earthquakes",
+        "description": "List earthquakes with optional filters and pagination",
+        "parameters": [
+          {
+            "name": "start_date",
+            "in": "query",
+            "schema": { "type": "string", "format": "date" },
+            "description": "Start date filter (YYYY-MM-DD)"
+          },
+          {
+            "name": "end_date",
+            "in": "query",
+            "schema": { "type": "string", "format": "date" },
+            "description": "End date filter (YYYY-MM-DD)"
+          },
+          {
+            "name": "min_magnitude",
+            "in": "query",
+            "schema": { "type": "number" },
+            "description": "Minimum magnitude"
+          },
+          {
+            "name": "max_magnitude",
+            "in": "query",
+            "schema": { "type": "number" },
+            "description": "Maximum magnitude"
+          },
+          {
+            "name": "region",
+            "in": "query",
+            "schema": { "type": "string" },
+            "description": "Region keyword filter"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": { "type": "integer", "default": 1 },
+            "description": "Page number"
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "schema": { "type": "integer", "default": 20 },
+            "description": "Number of results per page"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated earthquake list",
+            "content": {
+              "application/json": {
+                "example": {
+                  "count": 100,
+                  "page": 1,
+                  "size": 20,
+                  "results": [
+                    {
+                      "datetime": "2025-12-23T19:44:48.248618+00:00",
+                      "latitude": 2.67,
+                      "longitude": 95.84,
+                      "magnitude": 6.3,
+                      "depth": 10.0,
+                      "region": "62 km BaratLaut SINABANG-ACEH",
+                      "notes": "Tidak berpotensi tsunami"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/earthquake/nearby/": {
+      "get": {
+        "summary": "Nearby earthquakes",
+        "description": "Retrieve earthquakes within a given radius from a geographic point",
+        "parameters": [
+          {
+            "name": "lat",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "number" },
+            "description": "Latitude of reference point"
+          },
+          {
+            "name": "lon",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "number" },
+            "description": "Longitude of reference point"
+          },
+          {
+            "name": "radius",
+            "in": "query",
+            "schema": { "type": "number", "default": 50 },
+            "description": "Search radius in km"
+          },
+          {
+            "name": "min_magnitude",
+            "in": "query",
+            "schema": { "type": "number" },
+            "description": "Minimum magnitude filter"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": { "type": "integer", "default": 1 },
+            "description": "Page number"
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "schema": { "type": "integer", "default": 20 },
+            "description": "Results per page"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Nearby earthquakes",
+            "content": {
+              "application/json": {
+                "example": {
+                  "count": 5,
+                  "results": [
+                    {
+                      "datetime": "2025-12-23T19:44:48.248618+00:00",
+                      "latitude": 2.67,
+                      "longitude": 95.84,
+                      "magnitude": 6.3,
+                      "depth": 10.0,
+                      "region": "62 km BaratLaut SINABANG-ACEH",
+                      "distance_km": 12.34
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/earthquake/stats/": {
+      "get": {
+        "summary": "Earthquake statistics",
+        "description": "Return aggregated statistics, optionally grouped by day",
+        "parameters": [
+          {
+            "name": "start_date",
+            "in": "query",
+            "schema": { "type": "string", "format": "date" },
+            "description": "Filter start date (YYYY-MM-DD)"
+          },
+          {
+            "name": "end_date",
+            "in": "query",
+            "schema": { "type": "string", "format": "date" },
+            "description": "Filter end date (YYYY-MM-DD)"
+          },
+          {
+            "name": "group_by",
+            "in": "query",
+            "schema": { "type": "string", "enum": ["day"] },
+            "description": "Group statistics by day"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Aggregated earthquake stats",
+            "content": {
+              "application/json": {
+                "example": {
+                  "summary": {
+                    "total": 100,
+                    "min_magnitude": 4.0,
+                    "max_magnitude": 6.3,
+                    "avg_magnitude": 5.1
+                  },
+                  "grouped": [
+                    {
+                      "day": "2025-12-23",
+                      "count": 5,
+                      "min_mag": 4.2,
+                      "max_mag": 6.3,
+                      "avg_mag": 5.1
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -16,13 +16,12 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path, include
-from django.http import JsonResponse
-
-def hello_world(request):
-    return JsonResponse({"message": "Hello GeoQuake"})
+from .views import hello_world, apidoc_view, openapi_json
 
 urlpatterns = [
     path('admin/', admin.site.urls),
     path("health/", hello_world),
-    path("api/earthquake/",include("earthquakes.urls"))
+    path("api/earthquake/",include("earthquakes.urls")),
+    path("apidoc/", apidoc_view),
+    path("apidoc/openapi.json", openapi_json, name="openapi-json"),
 ]

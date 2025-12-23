@@ -121,7 +121,17 @@ USE_TZ = True
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/5.0/howto/static-files/
 
-STATIC_URL = 'static/'
+# URL prefix used by Django to serve static files
+STATIC_URL = "/static/"
+
+# Extra directories Django will search for static files
+STATICFILES_DIRS = [
+    BASE_DIR / "geoquake" / "apidoc" / "static",
+]
+
+TEMPLATES[0]["DIRS"] += [
+    BASE_DIR / "geoquake" / "apidoc" / "templates",
+]
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.0/ref/settings/#default-auto-field
