@@ -22,6 +22,6 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path("health/", hello_world),
     path("api/earthquake/",include("earthquakes.urls")),
-    path("apidoc/", apidoc_view),
-    path("apidoc/openapi.json", openapi_json, name="openapi-json"),
+    path("apidoc/v1", apidoc_view),
+    path("apidoc/v1/openapi.json", openapi_json, name="openapi-json"),
 ]
