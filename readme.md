@@ -1,4 +1,3 @@
-````markdown
 # GeoQuake API
 
 GeoQuake is a Django-based API that provides earthquake data, containerized using Docker for easy setup and deployment. All API details are available via Swagger UI.
@@ -35,7 +34,7 @@ Clone the repository and start the Docker containers:
 git clone <repository-url>
 cd geoquake
 docker compose up --build
-````
+```
 
 This will start two services:
 
